@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GAP맨을 이겨라! OX 퀴즈 대결</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background-color: #f0f9ff;
+        }
+        .btn {
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+        .feedback-animation {
+            animation: feedback-pop 0.5s ease-out;
+        }
+        @keyframes feedback-pop {
+            0% { transform: scale(0); opacity: 0; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .gap-man {
+            width: 150px;
+            height: 150px;
+            background-color: #4CAF50;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            border: 5px solid #388E3C;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            position: relative;
+        }
+        .gap-man-face {
+            position: relative;
+        }
+        .gap-man-eye {
+            width: 20px;
+            height: 25px;
+            background-color: white;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 10px;
+            position: relative;
+        }
+        .gap-man-pupil {
+            width: 10px;
+            height: 10px;
+            background-color: #333;
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .gap-man-mouth {
+            width: 50px;
+            height: 25px;
+            border: 4px solid white;
+            border-top-color: transparent;
+            border-radius: 0 0 50px 50px;
+            position: absolute;
+            bottom: -35px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        #feedback-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 8rem;
+            font-weight: bold;
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen">
+
+    <div id="app-container" class="w-full max-w-lg mx-auto p-4">
+
+        <!-- 시작 화면 -->
+        <div id="start-screen" class="text-center bg-white p-8 rounded-2xl shadow-lg">
+            <h1 class="text-4xl font-bold text-green-600 mb-2">'GAP맨'을 이겨라!</h1>
+            <h2 class="text-2xl text-gray-700 mb-6">OX 퀴즈 대결</h2>
+            <div class="flex justify-center mb-6">
+                <div class="gap-man">
+                    <div class="gap-man-face">
+                        <div class="gap-man-eye"><div class="gap-man-pupil"></div></div>
+                        <div class="gap-man-eye"><div class="gap-man-pupil"></div></div>
+                        <div class="gap-man-mouth"></div>
+                    </div>
+                </div>
+            </div>
+            <p class="text-lg text-gray-600 mb-4">친구들과 함께 GAP 퀴즈 왕에 도전해 보세요!</p>
+            <input type="text" id="player-name" placeholder="이름을 입력하세요" class="w-full p-3 border-2 border-gray-300 rounded-lg mb-4 text-center focus:border-green-500 focus:ring-green-500">
+            <button id="start-button" class="btn w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg shadow-md">퀴즈 시작!</button>
+        </div>
+
+        <!-- 게임 화면 -->
+        <div id="game-screen" class="hidden text-center bg-white p-8 rounded-2xl shadow-lg relative">
+            <div id="feedback-indicator"></div>
+            <div class="flex justify-between items-center mb-4">
+                <div class="text-xl font-bold text-yellow-500">점수: <span id="score">0</span></div>
+                <div class="text-xl font-bold text-red-500">기회: <span id="lives">❤️❤️❤️</span></div>
+            </div>
+            <div class="flex justify-center mb-6">
+                 <div id="game-gap-man" class="gap-man">
+                    <div class="gap-man-face">
+                        <div class="gap-man-eye"><div class="gap-man-pupil"></div></div>
+                        <div class="gap-man-eye"><div class="gap-man-pupil"></div></div>
+                        <div class="gap-man-mouth"></div>
+                    </div>
+                </div>
+            </div>
+            <div id="question-container" class="bg-blue-100 p-6 rounded-lg mb-6 min-h-[100px] flex items-center justify-center">
+                <p id="question-text" class="text-2xl text-gray-800"></p>
+            </div>
+            <div class="flex justify-around">
+                <button id="o-button" class="btn bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-full w-28 h-28 text-6xl shadow-lg border-4 border-blue-700">O</button>
+                <button id="x-button" class="btn bg-red-500 hover:bg-red-600 text-white font-bold rounded-full w-28 h-28 text-6xl shadow-lg border-4 border-red-700">X</button>
+            </div>
+        </div>
+
+        <!-- 게임 종료 화면 -->
+        <div id="game-over-screen" class="hidden text-center bg-white p-8 rounded-2xl shadow-lg">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">게임 종료!</h1>
+            <p class="text-2xl text-gray-600 mb-2">최종 점수는...</p>
+            <p id="final-score" class="text-6xl font-bold text-green-500 mb-6"></p>
+            <div class="space-y-3">
+                <button id="restart-button" class="btn w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md">다시 도전하기</button>
+                <button id="ranking-button" class="btn w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-4 rounded-lg shadow-md">랭킹 보기</button>
+            </div>
+        </div>
+
+        <!-- 랭킹 모달 -->
+        <div id="ranking-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-lg w-full max-w-md p-6">
+                <h2 class="text-3xl font-bold text-center text-yellow-500 mb-4">🏆 명예의 전당 🏆</h2>
+                <div id="ranking-list" class="space-y-2 max-h-80 overflow-y-auto">
+                    <!-- 랭킹이 여기에 표시됩니다. -->
+                </div>
+                <button id="close-ranking-button" class="btn mt-6 w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase SDK 가져오기
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- DOM 요소 ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const rankingModal = document.getElementById('ranking-modal');
+
+        const playerNameInput = document.getElementById('player-name');
+        const startButton = document.getElementById('start-button');
+        
+        const scoreDisplay = document.getElementById('score');
+        const livesDisplay = document.getElementById('lives');
+        const questionText = document.getElementById('question-text');
+        const oButton = document.getElementById('o-button');
+        const xButton = document.getElementById('x-button');
+        const feedbackIndicator = document.getElementById('feedback-indicator');
+
+        const finalScoreDisplay = document.getElementById('final-score');
+        const restartButton = document.getElementById('restart-button');
+        const rankingButton = document.getElementById('ranking-button');
+        const closeRankingButton = document.getElementById('close-ranking-button');
+        const rankingList = document.getElementById('ranking-list');
+
+        // --- Firebase 설정 ---
+        let db, auth;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'gap-quiz-app';
+        
+        try {
+            const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                await signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+                await signInAnonymously(auth);
+            }
+        } catch (error) {
+            console.error("Firebase 초기화 오류:", error);
+            // 사용자에게 오류 메시지를 표시할 수 있습니다.
+        }
+
+        const scoresCollection = collection(db, `artifacts/${appId}/public/data/gap_quiz_scores`);
+
+        // --- 퀴즈 데이터 ---
+        const questions = [
+            { question: "GAP 인증 마크는 초록색 사각형 모양이다.", answer: true, explanation: "맞아요! GAP 인증 마크는 우리 농산물을 지키는 초록 방패 모양이에요." },
+            { question: "농약은 많이 뿌릴수록 벌레를 잘 막을 수 있어 좋다.", answer: false, explanation: "아니에요! 농약은 정해진 양만큼만 안전하게 사용해야 해요." },
+            { question: "GAP은 '농산물우수관리인증'의 줄임말이다.", answer: true, explanation: "정답! GAP는 안전하고 우수한 농산물을 위한 약속이에요." },
+            { question: "GAP 인증을 받은 농산물은 씻지 않고 바로 먹어도 안전하다.", answer: false, explanation: "아니에요! 아무리 깨끗한 농산물이라도 먹기 전에는 꼭 씻어야 해요." },
+            { question: "GAP 인증을 받으려면 농장의 흙과 물을 깨끗하게 관리해야 한다.", answer: true, explanation: "딩동댕! 깨끗한 환경에서 건강한 농산물이 자라나요." },
+            { question: "GAP 인증 농산물은 맛이 없다.", answer: false, explanation: "그렇지 않아요! 안전하고 건강하게 자라 더 맛있을 수 있어요." },
+            { question: "농산물의 생산부터 판매까지 모든 과정을 기록하는 것을 '이력추적관리'라고 한다.", answer: true, explanation: "맞아요! 문제가 생겼을 때 어디서 왔는지 바로 알 수 있답니다." },
+            { question: "GAP 인증은 오직 과일에만 받을 수 있다.", answer: false, explanation: "아니에요! 채소, 곡물 등 다양한 농산물이 GAP 인증을 받을 수 있어요." },
+            { question: "GAP 인증 농산물은 생산 이력을 확인할 수 없다.", answer: false, explanation: "아니에요! GAP 이력추적관리 시스템으로 누가, 어떻게, 어디서 키웠는지 알 수 있어요." },
+            { question: "농산물을 수확한 후 깨끗한 장소에 보관하는 것도 GAP 관리의 일부이다.", answer: true, explanation: "맞아요! 수확 후에도 깨끗하게 보관하고 포장하는 것까지가 GAP 관리랍니다." }
+        ];
+
+        // --- 게임 상태 변수 ---
+        let score = 0;
+        let lives = 3;
+        let currentQuestionIndex = 0;
+        let playerName = "익명";
+        let isAnswerable = true;
+
+        // --- 게임 로직 함수 ---
+        function startGame() {
+            playerName = playerNameInput.value.trim() || "용감한 도전자";
+            if (playerName.length > 10) {
+                playerName = playerName.substring(0, 10);
+            }
+            
+            score = 0;
+            lives = 3;
+            currentQuestionIndex = 0;
+            isAnswerable = true;
+
+            updateScoreAndLives();
+            shuffleArray(questions);
+            
+            startScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            
+            displayQuestion();
+        }
+
+        function displayQuestion() {
+            if (currentQuestionIndex < questions.length) {
+                questionText.textContent = questions[currentQuestionIndex].question;
+                isAnswerable = true;
+            } else {
+                endGame();
+            }
+        }
+
+        function checkAnswer(userAnswer) {
+            if (!isAnswerable) return;
+            isAnswerable = false;
+
+            const currentQuestion = questions[currentQuestionIndex];
+            if (userAnswer === currentQuestion.answer) {
+                // 정답
+                score += 10;
+                showFeedback(true, currentQuestion.explanation);
+            } else {
+                // 오답
+                lives--;
+                showFeedback(false, currentQuestion.explanation);
+            }
+
+            updateScoreAndLives();
+
+            setTimeout(() => {
+                if (lives > 0) {
+                    currentQuestionIndex++;
+                    displayQuestion();
+                } else {
+                    endGame();
+                }
+            }, 2000); // 2초 후 다음 문제로
+        }
+        
+        function showFeedback(isCorrect, explanation) {
+            feedbackIndicator.textContent = isCorrect ? 'O' : 'X';
+            feedbackIndicator.style.color = isCorrect ? '#22c55e' : '#ef4444';
+            feedbackIndicator.classList.add('feedback-animation');
+            feedbackIndicator.style.opacity = '0.7';
+
+            questionText.textContent = explanation;
+
+            setTimeout(() => {
+                feedbackIndicator.style.opacity = '0';
+                feedbackIndicator.classList.remove('feedback-animation');
+            }, 1500);
+        }
+
+        function updateScoreAndLives() {
+            scoreDisplay.textContent = score;
+            livesDisplay.textContent = '❤️'.repeat(lives) + '♡'.repeat(3 - lives);
+        }
+
+        function endGame() {
+            gameScreen.classList.add('hidden');
+            gameOverScreen.classList.remove('hidden');
+            finalScoreDisplay.textContent = score;
+            saveScore(playerName, score);
+        }
+
+        async function saveScore(name, score) {
+            try {
+                await addDoc(scoresCollection, {
+                    name: name,
+                    score: score,
+                    createdAt: new Date()
+                });
+            } catch (error) {
+                console.error("점수 저장 오류:", error);
+            }
+        }
+
+        function displayRanking(scores) {
+            // 점수 내림차순, 이름 오름차순으로 정렬
+            scores.sort((a, b) => {
+                if (b.score === a.score) {
+                    return a.name.localeCompare(b.name);
+                }
+                return b.score - a.score;
+            });
+
+            const topScores = scores.slice(0, 100); // 상위 100개만 표시
+
+            rankingList.innerHTML = topScores.map((entry, index) => {
+                let medal = '';
+                if (index === 0) medal = '🥇';
+                else if (index === 1) medal = '🥈';
+                else if (index === 2) medal = '🥉';
+                else medal = `<span class="inline-block w-6 text-center">${index + 1}</span>`;
+
+                return `
+                    <div class="flex items-center justify-between p-2 rounded-lg ${index < 3 ? 'bg-yellow-100' : 'bg-gray-100'}">
+                        <div class="flex items-center">
+                            <span class="font-bold text-lg mr-3">${medal}</span>
+                            <span class="text-gray-800 text-lg">${escapeHTML(entry.name)}</span>
+                        </div>
+                        <span class="font-bold text-green-600 text-lg">${entry.score}점</span>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function escapeHTML(str) {
+            const p = document.createElement('p');
+            p.appendChild(document.createTextNode(str));
+            return p.innerHTML;
+        }
+
+        // --- 이벤트 리스너 ---
+        startButton.addEventListener('click', () => {
+             if(playerNameInput.value.trim() === "") {
+                alert("이름을 입력해주세요!");
+                return;
+            }
+            startGame();
+        });
+        oButton.addEventListener('click', () => checkAnswer(true));
+        xButton.addEventListener('click', () => checkAnswer(false));
+        
+        restartButton.addEventListener('click', () => {
+            gameOverScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        rankingButton.addEventListener('click', () => rankingModal.classList.remove('hidden'));
+        closeRankingButton.addEventListener('click', () => rankingModal.classList.add('hidden'));
+        
+        // 실시간 랭킹 업데이트
+        onSnapshot(query(scoresCollection), (snapshot) => {
+            const scores = snapshot.docs.map(doc => doc.data());
+            displayRanking(scores);
+        });
+
+    </script>
+</body>
+</html>
